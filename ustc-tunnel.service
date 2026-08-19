@@ -1,0 +1,35 @@
+# ============================================================
+# USTC LLM API SSH 隧道常驻服务（systemd 模板）
+#
+# 前置：
+#   1. 安装 expect:  sudo apt install -y expect
+#   2. 创建凭据:      ~/.vlab-credentials（第一行学号，第二行密码，chmod 600）
+#   3. 把本仓库拷到本地（如 ~/ustc-tunnel），并修改下方 User 与 ExecStart 路径
+#
+# 安装：
+#   sudo cp ustc-tunnel.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ustc-tunnel
+#   systemctl status ustc-tunnel
+#
+# 说明：
+#   * -L 127.0.0.1:4000:localhost:4000 只在回环口监听，局域网不暴露。
+#   * UpdateHostKeys=no 必需（vlab 网关的握手问题，见 README）。
+#   * 断线后 Restart=always + RestartSec=2 秒级重连。
+# ============================================================
+[Unit]
+Description=USTC LLM API SSH tunnel (127.0.0.1:4000 -> campus VM:4000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 改成配置了 ~/.vlab-credentials 的那个本地用户
+User=YOUR_LOCAL_USER
+# %h 会替换为上面 User 的家目录；改成本仓库在你机器上的实际路径也可
+ExecStart=%h/ustc-tunnel/ustc-tunnel.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
